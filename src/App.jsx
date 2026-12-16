@@ -80,8 +80,11 @@ const TEST_SECTIONS = [
 ];
 
 const TEST_HIERARCHY = {
+  'Syllabus': [],
+  'Exam Pattern': [],
   Mock: {
-    'Full Mock': ['PYQ'],
+    'Full Mock': [],
+    'PYQ': [],
     'Sectional Mock': TEST_SECTIONS,
   },
   'Chapter Test': ['PYCT', ...TEST_SECTIONS],
@@ -1348,19 +1351,25 @@ setTestSubTypeFilter('ALL');
     const subj = getMockSubjectFolder(m);
   
     const mockGroup =
-      m.testGroup ||
-      (m.testType === 'Chapter Test' || /chapter/i.test(m.title || '')
+  m.testGroup ||
+  (m.testType === 'Syllabus' || m.subjectFolder === 'Syllabus' || /syllabus/i.test(m.title || '')
+    ? 'Syllabus'
+    : m.testType === 'Exam Pattern' || m.subjectFolder === 'Exam Pattern' || /exam\s*pattern/i.test(m.title || '')
+      ? 'Exam Pattern'
+      : m.testType === 'Chapter Test' || /chapter/i.test(m.title || '')
         ? 'Chapter Test'
         : 'Mock');
     const matchesGroup = testGroupFilter === 'ALL' || mockGroup === testGroupFilter;
   
-    const inferredSubType =
-      m.testSubType ||
-      (mockGroup === 'Chapter Test'
-        ? 'Chapter Test'
-        : subj && subj !== 'Full Mock' && subj !== 'General'
-          ? 'Sectional Mock'
-          : 'Full Mock');
+  const inferredSubType =
+  m.testSubType ||
+  (mockGroup === 'Chapter Test'
+    ? 'Chapter Test'
+    : m.subjectFolder === 'PYQ' || /\bPYQ\b/i.test(m.title || '')
+      ? 'PYQ'
+      : subj && subj !== 'Full Mock' && subj !== 'General'
+        ? 'Sectional Mock'
+        : 'Full Mock');
     const matchesSubType =
       testSubTypeFilter === 'ALL' || inferredSubType === testSubTypeFilter;
   
@@ -1907,6 +1916,21 @@ setTestSubTypeFilter('ALL');
               {filteredMocks.map(mock => {
                 const totalCandidates = allAttempts.filter(a => a.mockId === mock.id).length;
                 const subCat = getMockSubCategory(mock);
+              const isReferenceFolder =
+  mock.testGroup === 'Syllabus' ||
+  mock.testGroup === 'Exam Pattern' ||
+  mock.subjectFolder === 'Syllabus' ||
+  mock.subjectFolder === 'Exam Pattern';
+const referenceLabel =
+  mock.testGroup === 'Exam Pattern' || mock.subjectFolder === 'Exam Pattern'
+    ? 'Exam Pattern'
+    : 'Syllabus';
+const resourceUrl = mock.resourceUrl || mock.pdfUrl || mock.imageUrl || '';
+const isImageResource =
+  /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(resourceUrl) ||
+  mock.resourceType === 'image';
+const isPdfResource =
+  /\.pdf(\?.*)?$/i.test(resourceUrl) || mock.resourceType === 'pdf';
 
                 const studentMockAttempts = attempts
                   .filter(a => a.mockId === mock.id)
@@ -1924,7 +1948,57 @@ setTestSubTypeFilter('ALL');
                       hasAttempted ? 'border-emerald-200' : 'border-slate-200'
                     }`}
                   >
-                    <div>
+                    {isReferenceFolder ? (
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs font-extrabold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                {mock.category}
+              </span>
+              <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
+                {subCat}
+              </span>
+            </div>
+            <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 border border-purple-200 shrink-0">
+              {referenceLabel}
+            </span>
+          </div>
+
+          <h3 className="font-bold text-slate-900 text-base leading-snug mb-2">
+            {mock.title}
+          </h3>
+
+          {(mock.description || mock.notes) && (
+            <p className="text-xs text-slate-600 whitespace-pre-line mb-3">
+              {mock.description || mock.notes}
+            </p>
+          )}
+
+          {resourceUrl && isImageResource && (
+            <img
+              src={resourceUrl}
+              alt={mock.title}
+              className="mt-2 mb-3 max-h-60 w-full rounded-xl object-contain border border-slate-200 bg-slate-50"
+            />
+          )}
+
+          {resourceUrl && (
+            <a
+              href={resourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center w-full mt-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition"
+            >
+              {isPdfResource
+                ? 'Open PDF'
+                : isImageResource
+                  ? 'Open Full Image'
+                  : `View ${referenceLabel}`}
+            </a>
+          )}
+        </div>
+      ) : (
+        
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className={`text-xs font-extrabold px-2.5 py-1 rounded-md ${
@@ -3449,6 +3523,34 @@ const filteredAttempts = useMemo(() => {
                             <option key={subj} value={subj}>{subj}</option>
                           ))}
                         </select>
+                      <select
+  value={m.testGroup || 'Mock'}
+  onChange={(e) =>
+    onSaveMock({
+      ...m,
+      testGroup: e.target.value,
+    })
+  }
+  className="px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white font-semibold"
+>
+  <option value="Syllabus">Syllabus</option>
+  <option value="Exam Pattern">Exam Pattern</option>
+  <option value="Mock">Mock</option>
+  <option value="Chapter Test">Chapter Test</option>
+</select>
+
+<input
+  type="text"
+  placeholder="Image or PDF URL (/file.pdf or https://...)"
+  defaultValue={m.resourceUrl || m.pdfUrl || m.imageUrl || ''}
+  onBlur={(e) =>
+    onSaveMock({
+      ...m,
+      resourceUrl: e.target.value.trim(),
+    })
+  }
+  className="px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white w-64"
+/>
                       </div>
                   </div>
                   <div className="flex items-center gap-2">
