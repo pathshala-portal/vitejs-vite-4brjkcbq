@@ -4585,8 +4585,7 @@ function MockEditorForm({ mock, onSave, onCancel }) {
         </button>
       </div>
     </div>
-    </>
-  );
+   );
 }
 
 function NoteEditorForm({ note, onSave, onCancel }) {
