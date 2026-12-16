@@ -81,10 +81,10 @@ const TEST_SECTIONS = [
 
 const TEST_HIERARCHY = {
   Mock: {
-    'Full Mock': [],
-    'Sectional Mock': TEST_SECTIONS
+    'Full Mock': ['PYQ'],
+    'Sectional Mock': TEST_SECTIONS,
   },
-  'Chapter Test': TEST_SECTIONS,
+  'Chapter Test': ['PYCT', ...TEST_SECTIONS],
 };
 function getMockSubCategory(mock) {
   if (mock.subCategory) return mock.subCategory;
@@ -805,6 +805,23 @@ function AuthPortal({
   const [showPass, setShowPass] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  const [rememberMe, setRememberMe] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('pathshala_saved_candidate_login');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.id && parsed?.password) {
+          setLoginId(parsed.id);
+          setPassword(parsed.password);
+          setRememberMe(true);
+        }
+      }
+    } catch (err) {
+      // ignore storage errors
+    }
+  }, []);
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
@@ -820,7 +837,24 @@ function AuthPortal({
     e.preventDefault();
     setErrorMsg('');
     const res = onLogin(loginId, password, selectedRoleTab);
-    if (!res.success) setErrorMsg(res.message);
+    if (!res.success) {
+      setErrorMsg(res.message);
+      return;
+    }
+    if (selectedRoleTab === 'student') {
+      try {
+        if (rememberMe) {
+          localStorage.setItem(
+            'pathshala_saved_candidate_login',
+            JSON.stringify({ id: loginId.trim().toUpperCase(), password })
+          );
+        } else {
+          localStorage.removeItem('pathshala_saved_candidate_login');
+        }
+      } catch (err) {
+        // ignore storage errors
+      }
+    }
   };
 
   const submitRegister = async (e) => {
@@ -1022,6 +1056,27 @@ function AuthPortal({
                     </button>
                   </div>
                 </div>
+                {selectedRoleTab !== 'admin' && (
+        <label className="flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setRememberMe(checked);
+              if (!checked) {
+                try {
+                  localStorage.removeItem('pathshala_saved_candidate_login');
+                } catch (err) {
+                  // ignore storage errors
+                }
+              }
+            }}
+            className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          />
+          <span>Remember login details (save ID &amp; password)</span>
+        </label>
+      )}
 
                 <button
                   type="submit"
@@ -1642,7 +1697,7 @@ setTestSubTypeFilter('ALL');
                         ) : (
                           <Folder className="w-4 h-4 text-amber-500" />
                         )}
-                        <span>{category} Section</span>
+                       <span>{category.toUpperCase()}</span>
                       </button>
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                         {categoryTotal} Mock{categoryTotal === 1 ? '' : 's'}
@@ -3332,7 +3387,7 @@ const filteredAttempts = useMemo(() => {
             <div className="flex flex-wrap justify-between items-center gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-bold text-lg text-slate-900 mr-2">Exam Folders</h3>
-                {['ALL', 'SSC', 'Railway', 'WBPSC'].map(cat => (
+                {['ALL', ...Object.keys(EXAM_FOLDERS)].map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setAdminFolderFilter(cat)}
@@ -3878,7 +3933,8 @@ function MockEditorForm({ mock, onSave, onCancel }) {
 
   const subFolderOptions = EXAM_FOLDERS[form.category] || ['General'];
 
-  const isFullMock = form.subjectFolder === 'Full Mock';
+  const isFullMock =
+  form.subjectFolder === 'Full Mock' || form.subjectFolder === 'PYQ';
 
   const detectedSections = useMemo(() => {
     const fromQuestions = (form.questions || [])
@@ -3942,9 +3998,9 @@ function MockEditorForm({ mock, onSave, onCancel }) {
             onChange={(e) => handleCategoryChange(e.target.value)}
             className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
           >
-            <option value="SSC">SSC</option>
-            <option value="Railway">Railway</option>
-            <option value="WBPSC">WBPSC</option>
+           {Object.keys(EXAM_FOLDERS).map((stream) => (
+              <option key={stream} value={stream}>{stream}</option>
+            ))}
           </select>
         </div>
         <div>
@@ -3960,13 +4016,81 @@ function MockEditorForm({ mock, onSave, onCancel }) {
           </select>
         </div>
         <div>
+          <label className="block text-xs font-bold text-slate-700 mb-1">Test Type / Folder</label>
+          <select
+            value={
+              form.subjectFolder === 'PYQ' || form.subjectFolder === 'PYCT'
+                ? form.subjectFolder
+                : form.testSubType || form.testGroup || form.subjectFolder || 'Full Mock'
+            }
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === 'Chapter Test') {
+                setForm({
+                  ...form,
+                  testGroup: 'Chapter Test',
+                  testSubType: 'Chapter Test',
+                  subjectFolder:
+                    form.subjectFolder &&
+                    form.subjectFolder !== 'Full Mock' &&
+                    form.subjectFolder !== 'PYQ' &&
+                    form.subjectFolder !== 'PYCT'
+                      ? form.subjectFolder
+                      : 'General Awareness',
+                });
+              } else if (val === 'PYCT') {
+                setForm({
+                  ...form,
+                  testGroup: 'Chapter Test',
+                  testSubType: 'Chapter Test',
+                  subjectFolder: 'PYCT',
+                });
+              } else if (val === 'Sectional Mock') {
+                setForm({
+                  ...form,
+                  testGroup: 'Mock',
+                  testSubType: 'Sectional Mock',
+                  subjectFolder:
+                    form.subjectFolder &&
+                    form.subjectFolder !== 'Full Mock' &&
+                    form.subjectFolder !== 'PYQ' &&
+                    form.subjectFolder !== 'PYCT'
+                      ? form.subjectFolder
+                      : 'Reasoning',
+                });
+              } else if (val === 'PYQ') {
+                setForm({
+                  ...form,
+                  testGroup: 'Mock',
+                  testSubType: 'Full Mock',
+                  subjectFolder: 'PYQ',
+                });
+              } else {
+                setForm({
+                  ...form,
+                  testGroup: 'Mock',
+                  testSubType: 'Full Mock',
+                  subjectFolder: 'Full Mock',
+                });
+              }
+            }}
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+          >
+            <option value="Full Mock">Full Mock</option>
+            <option value="PYQ">PYQ</option>
+            <option value="Sectional Mock">Sectional Mock</option>
+            <option value="Chapter Test">Chapter Test</option>
+            <option value="PYCT">PYCT</option>
+          </select>
+        </div>
+        <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">Subject Folder</label>
           <select
             value={form.subjectFolder || 'Full Mock'}
             onChange={(e) => setForm({ ...form, subjectFolder: e.target.value })}
             className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
           >
-            {SUBJECT_FOLDERS.map(subj => (
+            {[...new Set([...SUBJECT_FOLDERS, 'PYQ', 'PYCT'])].map((subj) => (
               <option key={subj} value={subj}>{subj}</option>
             ))}
           </select>
