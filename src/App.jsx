@@ -1445,8 +1445,12 @@ setTestSubTypeFilter('ALL');
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 font-black flex items-center justify-center text-lg">
-              P
+           <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                src="/logo.png"
+                alt="PATHSHALA Logo"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div>
               <span className="font-extrabold tracking-tight text-lg">PATHSHALA</span>
@@ -3398,9 +3402,13 @@ const filteredAttempts = useMemo(() => {
       <header className="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 font-black flex items-center justify-center text-lg">
-              P
-            </div>
+            <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+            <img
+              src="/logo.png"
+              alt="PATHSHALA Logo"
+              className="w-full h-full object-contain"
+            />
+          </div>
             <div>
               <span className="font-extrabold tracking-tight text-lg">PATHSHALA</span>
               <span className="ml-2 text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -3492,6 +3500,29 @@ const filteredAttempts = useMemo(() => {
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
               >
                 <Plus className="w-4 h-4" /> Create New Mock
+              </button>
+            </div>
+               <button
+                type="button"
+                onClick={() =>
+                  setEditingMock({
+                    id: `ref-${Date.now()}`,
+                    title: '',
+                    category: 'SSC',
+                    subCategory: 'CGL',
+                    subjectFolder: 'Syllabus',
+                    testGroup: 'Syllabus',
+                    resourceUrl: '',
+                    durationMinutes: 0,
+                    positiveMark: 0,
+                    negativeMark: 0,
+                    instructions: '',
+                    questions: []
+                  })
+                }
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold"
+              >
+                <Plus className="w-4 h-4" /> Add Syllabus / Pattern
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -3845,7 +3876,13 @@ function MockEditorForm({ mock, onSave, onCancel }) {
   const [form, setForm] = useState({
     ...mock,
     subCategory: getMockSubCategory(mock),
-    subjectFolder: getMockSubjectFolder(mock)
+    subjectFolder: getMockSubjectFolder(mock),
+    testGroup: mock.testGroup || (
+      mock.subjectFolder === 'Syllabus' || mock.subjectFolder === 'Exam Pattern'
+        ? mock.subjectFolder
+        : 'Mock'
+    ),
+    resourceUrl: mock.resourceUrl || mock.pdfUrl || mock.imageUrl || ''
   });
   const [showBulkBox, setShowBulkBox] = useState(false);
   const [bulkJsonText, setBulkJsonText] = useState('');
@@ -4131,15 +4168,24 @@ function MockEditorForm({ mock, onSave, onCancel }) {
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">Test Type / Folder</label>
-          <select
+         <select
             value={
-              form.subjectFolder === 'PYQ' || form.subjectFolder === 'PYCT'
-                ? form.subjectFolder
-                : form.testSubType || form.testGroup || form.subjectFolder || 'Full Mock'
+              form.testGroup === 'Syllabus' || form.testGroup === 'Exam Pattern'
+                ? form.testGroup
+                : form.subjectFolder === 'PYQ' || form.subjectFolder === 'PYCT'
+                  ? form.subjectFolder
+                  : form.testSubType || form.testGroup || form.subjectFolder || 'Full Mock'
             }
             onChange={(e) => {
               const val = e.target.value;
-              if (val === 'Chapter Test') {
+              if (val === 'Syllabus' || val === 'Exam Pattern') {
+                setForm({
+                  ...form,
+                  testGroup: val,
+                  testSubType: val,
+                  subjectFolder: val,
+                });
+              } else if (val === 'Chapter Test') {
                 setForm({
                   ...form,
                   testGroup: 'Chapter Test',
@@ -4148,7 +4194,9 @@ function MockEditorForm({ mock, onSave, onCancel }) {
                     form.subjectFolder &&
                     form.subjectFolder !== 'Full Mock' &&
                     form.subjectFolder !== 'PYQ' &&
-                    form.subjectFolder !== 'PYCT'
+                    form.subjectFolder !== 'PYCT' &&
+                    form.subjectFolder !== 'Syllabus' &&
+                    form.subjectFolder !== 'Exam Pattern'
                       ? form.subjectFolder
                       : 'General Awareness',
                 });
@@ -4168,7 +4216,9 @@ function MockEditorForm({ mock, onSave, onCancel }) {
                     form.subjectFolder &&
                     form.subjectFolder !== 'Full Mock' &&
                     form.subjectFolder !== 'PYQ' &&
-                    form.subjectFolder !== 'PYCT'
+                    form.subjectFolder !== 'PYCT' &&
+                    form.subjectFolder !== 'Syllabus' &&
+                    form.subjectFolder !== 'Exam Pattern'
                       ? form.subjectFolder
                       : 'Reasoning',
                 });
@@ -4195,6 +4245,8 @@ function MockEditorForm({ mock, onSave, onCancel }) {
             <option value="Sectional Mock">Sectional Mock</option>
             <option value="Chapter Test">Chapter Test</option>
             <option value="PYCT">PYCT</option>
+            <option value="Syllabus">Syllabus</option>
+            <option value="Exam Pattern">Exam Pattern</option>
           </select>
         </div>
         <div>
@@ -4238,6 +4290,36 @@ function MockEditorForm({ mock, onSave, onCancel }) {
             className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
           />
         </div>
+      </div>
+      <div>
+          <label className="block text-xs font-bold text-slate-700 mb-1">Negative Mark (-)</label>
+          <input
+            type="number"
+            step="0.25"
+            value={form.negativeMark}
+            onChange={(e) => setForm({ ...form, negativeMark: Number(e.target.value) })}
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+          />
+        </div>
+      </div>
+
+      {/* PASTE STEP 1 RIGHT HERE (after line 4278) */}
+      <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
+        <label className="block text-xs font-bold text-slate-800">
+          Syllabus / Exam Pattern File URL (PDF or Image)
+        </label>
+        <input
+          type="text"
+          value={form.resourceUrl || ''}
+          onChange={(e) =>
+            setForm((prev) => ({
+              ...prev,
+              resourceUrl: e.target.value.trim(),
+            }))
+          }
+          placeholder="/syllabus.pdf or https://example.com/pattern.png"
+          className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+        />
       </div>
 
       {isFullMock && (
