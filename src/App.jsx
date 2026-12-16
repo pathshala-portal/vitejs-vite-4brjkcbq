@@ -939,6 +939,9 @@ function AuthPortal({
             </div>
           </div>
         </div>
+        </div>
+      </div>
+    </div>
        
       <div className="lg:w-7/12 bg-slate-50 flex items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200/80 p-7 sm:p-8">
