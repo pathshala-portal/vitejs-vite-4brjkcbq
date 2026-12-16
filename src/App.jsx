@@ -3636,8 +3636,7 @@ const filteredAttempts = useMemo(() => {
                 </div>
               ))}
            </div>
-    </div>
-    </>
+        </>
   )}
 
         {tab === 'mocks' && editingMock && (
