@@ -675,6 +675,34 @@ export default function App() {
     setLastAttemptResult(attemptRecord);
     setExamPhase('result');
   };
+  const [bookmarkedQuestions, setBookmarkedQuestions] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pathshala_bookmarked_questions_v1');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const handleToggleBookmark = useCallback((studentId, questionItem) => {
+    if (!studentId || !questionItem?.uniqueKey) return;
+
+    setBookmarkedQuestions((prev) => {
+      const currentList = Array.isArray(prev[studentId]) ? prev[studentId] : [];
+      const exists = currentList.some((b) => b.uniqueKey === questionItem.uniqueKey);
+      const nextList = exists
+        ? currentList.filter((b) => b.uniqueKey !== questionItem.uniqueKey)
+        : [questionItem, ...currentList];
+
+      const updated = { ...prev, [studentId]: nextList };
+      try {
+        localStorage.setItem('pathshala_bookmarked_questions_v1', JSON.stringify(updated));
+      } catch {
+        // ignore storage errors
+      }
+      return updated;
+    });
+  }, []);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
@@ -718,8 +746,10 @@ export default function App() {
               student={currentUser}
               onSubmitExam={submitExamAttempt}
               onExit={() => setActiveMock(null)}
-            />
-          )}
+            bookmarkedQuestions={bookmarkedQuestions}
+            onToggleBookmark={handleToggleBookmark}
+          />
+        )}
           {examPhase === 'result' && lastAttemptResult && (
             <ExamScorecardScreen
               mock={activeMock}
@@ -772,7 +802,9 @@ export default function App() {
           }}
           onChangePassword={handleChangePassword}
           onLogout={handleLogout}
-        />
+            bookmarkedQuestions={bookmarkedQuestions}
+            onToggleBookmark={handleToggleBookmark}
+          />
       )}
 
       {currentUser && currentUser.role === 'admin' && !readingNote && (
@@ -2353,7 +2385,7 @@ function ExamInstructionsScreen({ mock, student, onStart, onCancel }) {
   );
 }
 
-function TcsIonExamInterface({ mock, student, onSubmitExam, onExit }) {
+function TcsIonExamInterface({ mock, student, onSubmitExam, onExit, bookmarkedQuestions = {}, onToggleBookmark }) {
   const questions = mock.questions || [];
   const sections = useMemo(() => [...new Set(questions.map(q => q.section))], [questions]);
   const totalExamSeconds = (mock.durationMinutes || 60) * 60;
