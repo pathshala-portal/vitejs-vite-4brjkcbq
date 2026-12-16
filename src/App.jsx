@@ -907,18 +907,19 @@ function AuthPortal({
       <div className="lg:w-5/12 bg-gradient-to-br from-indigo-950 via-slate-900 to-blue-950 text-white p-8 lg:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800">
         <div>
           <div className="flex items-center gap-3 mb-8">
-            <div className="w-11 h-11 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-xl shadow-lg shadow-amber-500/20">
-              P
-            </div>
+            <div className="w-11 h-11 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center overflow-hidden shadow-lg">
+  <img
+    src="/logo.png"
+    alt="PATHSHALA Logo"
+    className="w-full h-full object-contain"
+  />
+</div>
             <div>
               <h1 className="text-2xl font-extrabold tracking-tight text-white">PATHSHALA</h1>
               <p className="text-xs text-amber-400 font-semibold tracking-widest uppercase">CBT Mock & Study Portal</p>
             </div>
           </div>
-
-          <h2 className="text-3xl lg:text-4xl font-bold leading-tight mb-4">
-            Real <span className="text-amber-400">TCS iON Pattern</span> Mock Tests & Exam Capsules.
-          </h2>
+         
           <p className="text-slate-300 text-sm leading-relaxed mb-8">
             Practice in an authentic Computer-Based Test interface with dedicated exam folders, live section switching, negative marking analytics, All-India Rank, and per-question timing diagnostics.
           </p>
@@ -938,31 +939,7 @@ function AuthPortal({
             </div>
           </div>
         </div>
-
-        <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-            <span className="font-semibold text-slate-200">Quick Demo Access</span>
-            <span>{mocksCount} Mocks • {notesCount} Notes Ready</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => fillDemoCredentials('student')}
-              className="text-xs px-3 py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/30 transition"
-            >
-              Fill Student Demo (PS-2026-1001)
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoCredentials('admin')}
-              className="text-xs px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/30 transition"
-            >
-              Fill Admin Demo (ADMIN-PS-01)
-            </button>
-          </div>
-        </div>
-      </div>
-
+       
       <div className="lg:w-7/12 bg-slate-50 flex items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200/80 p-7 sm:p-8">
           {authView === 'login' && (
@@ -2654,7 +2631,7 @@ function TcsIonExamInterface({ mock, student, onSubmitExam, onExit }) {
             <div className="flex items-center gap-3">
             {(() => {
         const qKey = `${mock?.id || mock?.title || 'mock'}__${currentQ?.id ?? currentIdx}`;
-        const isBookmarked = (bookmarkedQuestions[student?.id] || []).some(
+       const isBookmarked = ((typeof bookmarkedQuestions !== 'undefined' && bookmarkedQuestions?.[student?.id]) || []).some(
           (b) => b.uniqueKey === qKey
         );
         return (
