@@ -60,7 +60,9 @@ const appId = 'pathshala-prod-v1';
 const EXAM_FOLDERS = {
   SSC: ['MTS', 'CHSL', 'CGL'],
   Railway: ['NTPC (UG)', 'NTPC (G)'],
-  WBPSC: ['Clerkship', 'Stenographer', 'Miscellaneous']
+  WBPSC: ['Clerkship', 'Stenographer', 'Miscellaneous'],
+  'Current Affairs': ['Weekly Test', 'Monthly Test'],
+  Vocab: ['Weekly Test', 'Monthly Test']
 };
 
 const SUBJECT_FOLDERS = [
@@ -70,7 +72,20 @@ const SUBJECT_FOLDERS = [
   'General Intelligence & Reasoning',
   'General Awareness'
 ];
+const TEST_SECTIONS = [
+  'Reasoning',
+  'General Awareness',
+  'English',
+  'Quantitative Aptitude'
+];
 
+const TEST_HIERARCHY = {
+  Mock: {
+    'Full Mock': [],
+    'Sectional Mock': TEST_SECTIONS
+  },
+  'Chapter Test': TEST_SECTIONS,
+};
 function getMockSubCategory(mock) {
   if (mock.subCategory) return mock.subCategory;
   if (mock.category === 'SSC') return 'CGL';
@@ -1266,23 +1281,29 @@ function AuthPortal({
 // COMPONENT 2: STUDENT DASHBOARD (WITH EXAM FOLDERS & REATTEMPT STATUS)
 // ============================================================================
 function StudentDashboard({
-  student, mocks, notes, attempts, allAttempts, onStartMock, onViewAttemptReport, onOpenNote, onChangePassword, onLogout
+  student, mocks, notes, attempts, allAttempts, onStartMock, onViewAttemptReport, onOpenNote, onChangePassword, onLogout, bookmarkedQuestions = {}, onToggleBookmark
 }) {
   const membership = getCandidateMembership(student);
   const [activeTab, setActiveTab] = useState('mocks');
   const [streamFilter, setStreamFilter] = useState('ALL');
   const [subFolderFilter, setSubFolderFilter] = useState('ALL');
   const [subjectFilter, setSubjectFilter] = useState('ALL');
+  const [testGroupFilter, setTestGroupFilter] = useState('ALL');
+const [testSubTypeFilter, setTestSubTypeFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-
+  const savedBookmarks = bookmarkedQuestions[student?.id] || [];
   const handleSelectStream = (stream) => {
     setStreamFilter(stream);
     setSubFolderFilter('ALL');
     setSubjectFilter('ALL');
+    setTestGroupFilter('ALL');
+setTestSubTypeFilter('ALL');
   };
 
   const handleSelectFolderShortcut = (stream, subFolder) => {
     setStreamFilter(stream);
+    setTestGroupFilter('ALL');
+setTestSubTypeFilter('ALL');
     setSubFolderFilter(subFolder);
     setSubjectFilter('ALL');
   };
@@ -1292,12 +1313,42 @@ function StudentDashboard({
     const sub = getMockSubCategory(m);
     const matchesSub = subFolderFilter === 'ALL' || sub === subFolderFilter;
     const subj = getMockSubjectFolder(m);
-    const matchesSubject = subjectFilter === 'ALL' || subj === subjectFilter;
+  
+    const mockGroup =
+      m.testGroup ||
+      (m.testType === 'Chapter Test' || /chapter/i.test(m.title || '')
+        ? 'Chapter Test'
+        : 'Mock');
+    const matchesGroup = testGroupFilter === 'ALL' || mockGroup === testGroupFilter;
+  
+    const inferredSubType =
+      m.testSubType ||
+      (mockGroup === 'Chapter Test'
+        ? 'Chapter Test'
+        : subj && subj !== 'Full Mock' && subj !== 'General'
+          ? 'Sectional Mock'
+          : 'Full Mock');
+    const matchesSubType =
+      testSubTypeFilter === 'ALL' || inferredSubType === testSubTypeFilter;
+  
+    const matchesSubject =
+      subjectFilter === 'ALL' ||
+      subj.toLowerCase() === subjectFilter.toLowerCase() ||
+      subj.toLowerCase().includes(subjectFilter.toLowerCase());
+  
     const matchesSearch =
       m.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       sub.toLowerCase().includes(searchQuery.toLowerCase()) ||
       subj.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesStream && matchesSub && matchesSubject && matchesSearch;
+  
+    return (
+      matchesStream &&
+      matchesSub &&
+      matchesGroup &&
+      matchesSubType &&
+      matchesSubject &&
+      matchesSearch
+    );
   });
   const filteredNotes = notes.filter(n => {
     const matchesStream = streamFilter === 'ALL' || n.category === streamFilter;
@@ -1439,7 +1490,7 @@ function StudentDashboard({
       )}
          {membership.hasAccess && (activeTab === 'mocks' || activeTab === 'notes') && (
             <div className="flex flex-wrap items-center gap-2">
-              {['ALL', 'SSC', 'Railway', 'WBPSC'].map(stream => (
+              {['ALL', 'SSC', 'Railway', 'WBPSC', 'Current Affairs', 'Vocab'].map(stream => (
                 <button
                   key={stream}
                   onClick={() => handleSelectStream(stream)}
@@ -1454,21 +1505,124 @@ function StudentDashboard({
               ))}
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('bookmarks')}
+            className="px-3.5 py-1.5 rounded-full text-xs font-bold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+          >
+            Bookmarked / Saved ({savedBookmarks.length})
+          </button>
         </div>
+
+        {activeTab === 'bookmarks' && (
+          <div className="mb-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-xl border border-slate-200">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Bookmarked / Saved Questions</h3>
+                <p className="text-xs text-slate-500">
+                  Questions bookmarked during mock tests are saved here for quick revision.
+                </p>
+              </div>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                {savedBookmarks.length} Saved
+              </span>
+            </div>
+
+            {savedBookmarks.length === 0 ? (
+              <div className="bg-white p-6 rounded-xl border border-slate-200 text-sm text-slate-600">
+                No bookmarked questions yet. While taking any mock test, click <strong>☆ Bookmark</strong> above a question to save it here.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {savedBookmarks.map((item, bIdx) => (
+                  <div
+                    key={item.uniqueKey || bIdx}
+                    className="bg-white p-5 rounded-xl border border-slate-200 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700">
+                          {item.mockTitle}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-500">
+                          Q{(item.questionIdx ?? 0) + 1}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onToggleBookmark && onToggleBookmark(student?.id, item)}
+                        className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                      >
+                        Remove
+                      </button>
+                    </div>
+
+                    <div className="text-sm font-medium text-slate-900 whitespace-pre-line">
+                      {renderFormattedText ? renderFormattedText(item.text) : item.text}
+                    </div>
+
+                    {item.imageUrl && (
+                      <img
+                        src={item.imageUrl}
+                        alt="Bookmarked Question Diagram"
+                        className="max-h-56 rounded-lg border border-slate-200"
+                      />
+                    )}
+
+                    {Array.isArray(item.options) && item.options.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        {item.options.map((opt, oIdx) => {
+                          const isCorrect = item.correctIndex === oIdx;
+                          return (
+                            <div
+                              key={oIdx}
+                              className={`px-3 py-2 rounded-lg text-xs border ${
+                                isCorrect
+                                  ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold'
+                                  : 'bg-slate-50 border-slate-200 text-slate-700'
+                              }`}
+                            >
+                              <span className="font-bold mr-1.5">
+                                {String.fromCharCode(65 + oIdx)}.
+                              </span>
+                              {opt}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {item.explanation && (
+                      <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-xs text-slate-700">
+                        <span className="font-bold text-amber-900">Explanation: </span>
+                        {item.explanation}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* EXAM FOLDER & SUB-FOLDER NAVIGATOR FOR MOCK TESTS */}
         {activeTab === 'mocks' && (
           <div className="mb-6 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
               {Object.entries(EXAM_FOLDERS).map(([category, subList]) => {
                 const isSelectedStream = streamFilter === category;
                 const categoryTotal = mocks.filter(m => m.category === category).length;
                 const accent =
-                  category === 'SSC'
-                    ? 'border-indigo-200 bg-indigo-50/40 text-indigo-900'
-                    : category === 'Railway'
-                    ? 'border-sky-200 bg-sky-50/40 text-sky-900'
-                    : 'border-emerald-200 bg-emerald-50/40 text-emerald-900';
+  category === 'SSC'
+    ? 'border-indigo-200 bg-indigo-50/40 text-indigo-900'
+    : category === 'Railway'
+    ? 'border-sky-200 bg-sky-50/40 text-sky-900'
+    : category === 'WBPSC'
+    ? 'border-emerald-200 bg-emerald-50/40 text-emerald-900'
+    : category === 'Current Affairs'
+    ? 'border-amber-200 bg-amber-50/40 text-amber-900'
+    : 'border-purple-200 bg-purple-50/40 text-purple-900';
 
                 return (
                   <div
@@ -1534,55 +1688,168 @@ function StudentDashboard({
               })}
             </div>
             {subFolderFilter !== 'ALL' && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-indigo-900 mr-1">
-            {streamFilter} → {subFolderFilter} Subjects:
+  <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+    {/* Level 1: Mock vs Chapter Test */}
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs font-extrabold text-indigo-950 mr-1">
+        {streamFilter} → {subFolderFilter}:
+      </span>
+      {['ALL', ...Object.keys(TEST_HIERARCHY)].map((group) => (
+        <button
+          key={group}
+          type="button"
+          onClick={() => {
+            setTestGroupFilter(group);
+            setTestSubTypeFilter('ALL');
+            setSubjectFilter('ALL');
+          }}
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+            testGroupFilter === group
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-400'
+          }`}
+        >
+          {group === 'ALL' ? 'All Folders' : group}
+        </button>
+      ))}
+    </div>
+
+    {/* Level 2: Full Mock / Sectional Mock (only for Mock) */}
+    {testGroupFilter !== 'ALL' && !Array.isArray(TEST_HIERARCHY[testGroupFilter]) && (
+      <div className="flex flex-wrap items-center gap-2 pl-2 border-l-2 border-indigo-300">
+        <span className="text-xs font-bold text-slate-600 mr-1">
+          {testGroupFilter} Type:
+        </span>
+        {['ALL', ...Object.keys(TEST_HIERARCHY[testGroupFilter])].map((subType) => (
+          <button
+            key={subType}
+            type="button"
+            onClick={() => {
+              setTestSubTypeFilter(subType);
+              setSubjectFilter('ALL');
+            }}
+            className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${
+              testSubTypeFilter === subType
+                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+            }`}
+          >
+            {subType === 'ALL' ? `All ${testGroupFilter}s` : subType}
+          </button>
+        ))}
+      </div>
+    )}
+
+    {/* Level 3: 4 Sections — directly under Chapter Test, or under Sectional Mock */}
+    {testGroupFilter !== 'ALL' &&
+      (Array.isArray(TEST_HIERARCHY[testGroupFilter]) ||
+        testSubTypeFilter === 'Sectional Mock') && (
+        <div className="flex flex-wrap items-center gap-2 pl-4 border-l-2 border-amber-400">
+          <span className="text-xs font-bold text-amber-900 mr-1">
+            {Array.isArray(TEST_HIERARCHY[testGroupFilter])
+              ? `${testGroupFilter} Sections`
+              : `${testSubTypeFilter} Sections`}
+            :
           </span>
-          {['ALL', ...SUBJECT_FOLDERS].map((subj) => (
+          {[
+            'ALL',
+            ...(Array.isArray(TEST_HIERARCHY[testGroupFilter])
+              ? TEST_HIERARCHY[testGroupFilter]
+              : TEST_HIERARCHY[testGroupFilter][testSubTypeFilter] || [])
+          ].map((subj) => (
             <button
               key={subj}
               type="button"
               onClick={() => setSubjectFilter(subj)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+              className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${
                 subjectFilter === subj
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-amber-400'
               }`}
             >
-              {subj === 'ALL' ? 'All Subjects' : subj}
+              {subj === 'ALL' ? 'All Sections' : subj}
             </button>
           ))}
         </div>
       )}
-
-            {streamFilter !== 'ALL' && (
-              <div className="flex flex-wrap items-center gap-2 bg-white px-4 py-2.5 rounded-xl border border-slate-200 text-xs">
-                <span className="font-bold text-slate-500">Folder Path:</span>
-                <button
-                  type="button"
-                  onClick={() => handleSelectStream('ALL')}
-                  className="text-indigo-600 font-bold hover:underline"
-                >
-                  All Exams
-                </button>
-                <span className="text-slate-400">/</span>
-                <button
-                  type="button"
-                  onClick={() => setSubFolderFilter('ALL')}
-                  className={`font-bold ${subFolderFilter === 'ALL' ? 'text-slate-900' : 'text-indigo-600 hover:underline'}`}
-                >
-                  {streamFilter}
-                </button>
-                {subFolderFilter !== 'ALL' && (
-                  <>
-                    <span className="text-slate-400">/</span>
-                    <span className="font-extrabold text-slate-900">{subFolderFilter}</span>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+  </div>
+)}
+{streamFilter !== 'ALL' && (
+  <div className="flex flex-wrap items-center gap-2 bg-white px-4 py-2.5 rounded-xl border border-slate-200 text-xs">
+    <span className="font-bold text-slate-500">Folder Path:</span>
+    <button
+      type="button"
+      onClick={() => handleSelectStream('ALL')}
+      className="text-indigo-600 font-bold hover:underline"
+    >
+      All Exams
+    </button>
+    <span className="text-slate-400">/</span>
+    <button
+      type="button"
+      onClick={() => {
+        setSubFolderFilter('ALL');
+        setTestGroupFilter('ALL');
+        setTestSubTypeFilter('ALL');
+        setSubjectFilter('ALL');
+      }}
+      className={`font-bold ${subFolderFilter === 'ALL' ? 'text-slate-900' : 'text-indigo-600 hover:underline'}`}
+    >
+      {streamFilter}
+    </button>
+    {subFolderFilter !== 'ALL' && (
+      <>
+        <span className="text-slate-400">/</span>
+        <button
+          type="button"
+          onClick={() => {
+            setTestGroupFilter('ALL');
+            setTestSubTypeFilter('ALL');
+            setSubjectFilter('ALL');
+          }}
+          className={`font-bold ${testGroupFilter === 'ALL' ? 'text-slate-900' : 'text-indigo-600 hover:underline'}`}
+        >
+          {subFolderFilter}
+        </button>
+      </>
+    )}
+    {testGroupFilter !== 'ALL' && (
+      <>
+        <span className="text-slate-400">/</span>
+        <button
+          type="button"
+          onClick={() => {
+            setTestSubTypeFilter('ALL');
+            setSubjectFilter('ALL');
+          }}
+          className={`font-bold ${testSubTypeFilter === 'ALL' ? 'text-slate-900' : 'text-indigo-600 hover:underline'}`}
+        >
+          {testGroupFilter}
+        </button>
+      </>
+    )}
+    {testSubTypeFilter !== 'ALL' && (
+      <>
+        <span className="text-slate-400">/</span>
+        <button
+          type="button"
+          onClick={() => setSubjectFilter('ALL')}
+          className={`font-bold ${subjectFilter === 'ALL' ? 'text-slate-900' : 'text-indigo-600 hover:underline'}`}
+        >
+          {testSubTypeFilter}
+        </button>
+      </>
+    )}
+    {subjectFilter !== 'ALL' && (
+      <>
+        <span className="text-slate-400">/</span>
+        <span className="font-extrabold text-slate-900">{subjectFilter}</span>
+      </>
+    )}
+    </div>
+    )}
+  </div>
+)}
 
         {(activeTab === 'mocks' || activeTab === 'notes') && (
           <div className="relative max-w-md mb-6">
@@ -1706,7 +1973,7 @@ function StudentDashboard({
                           </>
                         ) : (
                           <>
-                            <span>Attempt TCS iON Mock</span>
+                            <span>Attempt Mock</span>
                             <ArrowRight className="w-4 h-4" />
                           </>
                         )}
@@ -2330,6 +2597,38 @@ function TcsIonExamInterface({ mock, student, onSubmitExam, onExit }) {
           <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs shrink-0">
             <span className="font-bold text-slate-800 text-sm">Question No. {currentIdx + 1}</span>
             <div className="flex items-center gap-3">
+            {(() => {
+        const qKey = `${mock?.id || mock?.title || 'mock'}__${currentQ?.id ?? currentIdx}`;
+        const isBookmarked = (bookmarkedQuestions[student?.id] || []).some(
+          (b) => b.uniqueKey === qKey
+        );
+        return (
+          <button
+            type="button"
+            onClick={() =>
+              onToggleBookmark &&
+              onToggleBookmark(student?.id, {
+                uniqueKey: qKey,
+                mockId: mock?.id || null,
+                mockTitle: mock?.title || 'Mock Test',
+                questionIdx: currentIdx,
+                text: currentQ?.text || '',
+                imageUrl: currentQ?.imageUrl || '',
+                options: currentQ?.options || [],
+                correctIndex: currentQ?.correctIndex ?? currentQ?.answer ?? null,
+                explanation: currentQ?.explanation || '',
+              })
+            }
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+              isBookmarked
+                ? 'bg-amber-100 border-amber-400 text-amber-900'
+                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {isBookmarked ? '★ Bookmarked' : '☆ Bookmark'}
+          </button>
+        );
+      })()}
               <span className="text-emerald-700 font-bold">Marks: +{mock.positiveMark}</span>
               <span className="text-rose-600 font-bold">Negative: -{mock.negativeMark}</span>
             </div>
