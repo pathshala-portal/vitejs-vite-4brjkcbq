@@ -4302,8 +4302,7 @@ function MockEditorForm({ mock, onSave, onCancel }) {
             className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
           />
         </div>
-      </div>
-
+      
         <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
         <label className="block text-xs font-bold text-slate-800">
           Syllabus / Exam Pattern File URL (PDF or Image)
@@ -4586,6 +4585,7 @@ function MockEditorForm({ mock, onSave, onCancel }) {
         </button>
       </div>
     </div>
+  </div>
   );
 }
 
