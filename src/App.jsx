@@ -3635,9 +3635,10 @@ const filteredAttempts = useMemo(() => {
                   </div>
                 </div>
               ))}
-            </div>
-          </div>
-        )}
+           </div>
+    </div>
+    </>
+  )}
 
         {tab === 'mocks' && editingMock && (
           <MockEditorForm
@@ -4304,8 +4305,7 @@ function MockEditorForm({ mock, onSave, onCancel }) {
         </div>
       </div>
 
-      {/* PASTE STEP 1 RIGHT HERE (after line 4278) */}
-      <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
         <label className="block text-xs font-bold text-slate-800">
           Syllabus / Exam Pattern File URL (PDF or Image)
         </label>
