@@ -2051,8 +2051,7 @@ const isPdfResource =
                         )}
                         <span className="text-indigo-600 font-semibold">Live Rank Enabled</span>
                       </div>
-                    </div>
-
+                   
                     <div className="flex items-center gap-2">
                       {hasAttempted && (
                         <button
