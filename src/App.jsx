@@ -1393,15 +1393,17 @@ setTestSubTypeFilter('ALL');
         : 'Mock');
     const matchesGroup = testGroupFilter === 'ALL' || mockGroup === testGroupFilter;
   
-  const inferredSubType =
-  m.testSubType ||
-  (mockGroup === 'Chapter Test'
-    ? 'Chapter Test'
-    : m.subjectFolder === 'PYQ' || /\bPYQ\b/i.test(m.title || '')
-      ? 'PYQ'
-      : subj && subj !== 'Full Mock' && subj !== 'General'
-        ? 'Sectional Mock'
-        : 'Full Mock');
+ const inferredSubType =
+  m.subjectFolder === 'PYQ'
+    ? 'PYQ'
+    : m.testSubType ||
+      (mockGroup === 'Chapter Test'
+        ? 'Chapter Test'
+        : /\bPYQ\b/i.test(m.title || '')
+          ? 'PYQ'
+          : subj && subj !== 'Full Mock' && subj !== 'General'
+            ? 'Sectional Mock'
+            : 'Full Mock');
     const matchesSubType =
       testSubTypeFilter === 'ALL' || inferredSubType === testSubTypeFilter;
   
@@ -4227,7 +4229,7 @@ function MockEditorForm({ mock, onSave, onCancel }) {
                 setForm({
                   ...form,
                   testGroup: 'Mock',
-                  testSubType: 'Full Mock',
+                  testSubType: 'PYQ',
                   subjectFolder: 'PYQ',
                 });
               } else {
@@ -4623,15 +4625,20 @@ function NoteEditorForm({ note, onSave, onCancel }) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Subject</label>
-          <input
-            type="text"
-            value={form.subject}
-            onChange={(e) => setForm({ ...form, subject: e.target.value })}
-            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
-          />
-        </div>
+              <div>
+        <label className="block text-xs font-bold text-slate-700 mb-1">Subject Sub-Folder</label>
+        <select
+          value={form.subject || 'GK'}
+          onChange={(e) => setForm({ ...form, subject: e.target.value, subFolder: e.target.value })}
+          className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+        >
+          <option value="GK">GK</option>
+          <option value="MATHS">MATHS</option>
+          <option value="REASONING">REASONING</option>
+          <option value="ENGLISH">ENGLISH</option>
+          <option value="MISCELLANEOUS">MISCELLANEOUS</option>
+        </select>
+      </div>
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">Short Summary</label>
           <input
@@ -4641,6 +4648,18 @@ function NoteEditorForm({ note, onSave, onCancel }) {
             className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
           />
         </div>
+      </div>
+            <div>
+        <label className="block text-xs font-bold text-slate-700 mb-1">
+          Note File / Drive Link (PDF or Image URL)
+        </label>
+        <input
+          type="text"
+          value={form.resourceUrl || ''}
+          onChange={(e) => setForm({ ...form, resourceUrl: e.target.value.trim() })}
+          placeholder="https://drive.google.com/... or https://.../notes.pdf or .png"
+          className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+        />
       </div>
 
       <div>
@@ -4658,7 +4677,13 @@ function NoteEditorForm({ note, onSave, onCancel }) {
           Cancel
         </button>
         <button
-          onClick={() => form.title.trim() && form.content.trim() && onSave(form)}
+          onClick={() => {
+            const hasTitle = Boolean(form.title && form.title.trim());
+            const hasBodyOrLink = Boolean(
+              (form.content && form.content.trim()) || (form.resourceUrl && form.resourceUrl.trim())
+            );
+            if (hasTitle && hasBodyOrLink) onSave(form);
+          }}
           className="px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
         >
           Save & Publish Note
