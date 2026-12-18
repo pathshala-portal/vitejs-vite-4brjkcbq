@@ -2332,48 +2332,111 @@ function ChangePasswordCard({ onChangePassword }) {
   );
 }
 function FormattedMathText({ text = '' }) {
-  if (!text) return null;
+  if (!text && text !== 0) return null;
+  const raw = String(text);
 
-  const fractionRegex =
-    /(^|\s)(\(?[a-zA-Z0-9.+^-]+\)?)\s*\/\s*(\(?[a-zA-Z0-9.+^-]+\)?)(?=\s|[.,!?;:)]|$)/g;
-
-  const parts = [];
-  let lastIndex = 0;
-  let match;
-
-  while ((match = fractionRegex.exec(text)) !== null) {
-    const [fullMatch, prefix, num, den] = match;
-    if (
-      /^\d{1,2}$/.test(num) &&
-      /^\d{1,2}$/.test(den) &&
-      /^\s*\/\s*\d{2,4}/.test(text.slice(match.index + fullMatch.length))
-    ) {
-      continue;
-    }
-
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-
-    parts.push(prefix);
-    parts.push(
+  // If question already has HTML tags like <b>, <u>, <br>, keep them and format plain segments
+  if (/<\/?[a-z][\s\S]*>/i.test(raw)) {
+    return (
       <span
-        key={match.index}
-        className="inline-flex flex-col items-center align-middle mx-1 leading-tight text-[0.88em]"
-      >
-        <span className="px-1 border-b border-current pb-0.5">{num}</span>
-        <span className="px-1 pt-0.5">{den}</span>
-      </span>
+        className="math-html"
+        dangerouslySetInnerHTML={{ __html: raw }}
+      />
     );
-
-    lastIndex = match.index + fullMatch.length;
   }
 
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
+  const renderFraction = (num, den, key) => (
+    <span
+      key={key}
+      className="inline-flex flex-col items-center align-middle mx-1 leading-none text-[0.82em] select-none"
+    >
+      <span className="px-1 pb-[2px] border-b border-current whitespace-nowrap">
+        {renderInlineTokens(num, `${key}-n`)}
+      </span>
+      <span className="px-1 pt-[2px] whitespace-nowrap">
+        {renderInlineTokens(den, `${key}-d`)}
+      </span>
+    </span>
+  );
 
-  return <>{parts}</>;
+  const renderMixedFraction = (whole, num, den, key) => (
+    <span key={key} className="inline-flex items-center align-middle mx-0.5">
+      <span className="mr-0.5">{renderInlineTokens(whole, `${key}-w`)}</span>
+      {renderFraction(num, den, `${key}-f`)}
+    </span>
+  );
+
+  const renderSqrt = (inner, key) => (
+    <span key={key} className="inline-flex items-stretch align-middle mx-0.5">
+      <span className="pr-[1px] leading-none flex items-end text-[1.08em] font-normal">
+        √
+      </span>
+      <span className="border-t border-current pt-[2px] px-[3px] leading-tight whitespace-nowrap">
+        {renderInlineTokens(inner, `${key}-r`)}
+      </span>
+    </span>
+  );
+
+  const renderInlineTokens = (segment, prefixKey) => {
+    // Matches:
+    // 1) sqrt(... ) or √{...} or √[...]
+    // 2) mixed fraction: 8 4/7 or 14 2/7
+    // 3) bracketed/grouped fraction: [ ... ] / ( ... ) or ( ... ) / ( ... )
+    // 4) simple fraction: a/b (skips dates like 12/2026)
+    // 5) standalone "of" surrounded by spaces
+    const tokenRegex =
+      /(sqrt\(([^)]+)\)|√\{([^}]+)\}|√\[([^\]]+)\]|(?<!\S)(\d+)\s+(\d+)\/(\d+)(?!\s*\/\s*\d)|(\[[^\]]+\]|\([^()]+\))\s*\/\s*(\[[^\]]+\]|\([^()]+\))|(?<![\w/])([a-zA-Z0-9.²³⁴⁵⁶⁷⁸⁹⁰⁺⁻×÷−]+)\s*\/\s*([a-zA-Z0-9.²³⁴⁵⁶⁷⁸⁹⁰⁺⁻×÷−]+)(?![\w/])|\bof\b)/g;
+
+    const out = [];
+    let last = 0;
+    let m;
+    let i = 0;
+
+    while ((m = tokenRegex.exec(segment)) !== null) {
+      if (m.index > last) {
+        out.push(segment.slice(last, m.index));
+      }
+
+      const key = `${prefixKey}-${i++}`;
+
+      if (m[2] || m[3] || m[4]) {
+        out.push(renderSqrt((m[2] || m[3] || m[4]).trim(), key));
+      } else if (m[5] && m[6] && m[7]) {
+        out.push(renderMixedFraction(m[5], m[6], m[7], key));
+      } else if (m[8] && m[9]) {
+        const cleanNum = m[8].replace(/^\[|\]$/g, '').trim();
+        const cleanDen = m[9].replace(/^\(|\)$/g, '').trim();
+        out.push(renderFraction(cleanNum, cleanDen, key));
+      } else if (m[10] && m[11]) {
+        const after = segment.slice(m.index + m[0].length);
+        const isDate =
+          /^\d{1,2}$/.test(m[10]) &&
+          /^\d{1,2}$/.test(m[11]) &&
+          /^\s*\/\s*\d{2,4}/.test(after);
+        if (isDate) {
+          out.push(m[0]);
+        } else {
+          out.push(renderFraction(m[10], m[11], key));
+        }
+      } else {
+        out.push(
+          <span key={key} className="italic mx-0.5">
+            of
+          </span>
+        );
+      }
+
+      last = m.index + m[0].length;
+    }
+
+    if (last < segment.length) {
+      out.push(segment.slice(last));
+    }
+
+    return out;
+  };
+
+  return <>{renderInlineTokens(raw, 'fmt')}</>;
 }
 
 // ============================================================================
