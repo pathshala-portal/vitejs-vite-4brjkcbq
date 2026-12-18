@@ -2331,6 +2331,50 @@ function ChangePasswordCard({ onChangePassword }) {
     </div>
   );
 }
+function FormattedMathText({ text = '' }) {
+  if (!text) return null;
+
+  const fractionRegex =
+    /(^|\s)(\(?[a-zA-Z0-9.+^-]+\)?)\s*\/\s*(\(?[a-zA-Z0-9.+^-]+\)?)(?=\s|[.,!?;:)]|$)/g;
+
+  const parts = [];
+  let lastIndex = 0;
+  let match;
+
+  while ((match = fractionRegex.exec(text)) !== null) {
+    const [fullMatch, prefix, num, den] = match;
+    if (
+      /^\d{1,2}$/.test(num) &&
+      /^\d{1,2}$/.test(den) &&
+      /^\s*\/\s*\d{2,4}/.test(text.slice(match.index + fullMatch.length))
+    ) {
+      continue;
+    }
+
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+
+    parts.push(prefix);
+    parts.push(
+      <span
+        key={match.index}
+        className="inline-flex flex-col items-center align-middle mx-1 leading-tight text-[0.88em]"
+      >
+        <span className="px-1 border-b border-current pb-0.5">{num}</span>
+        <span className="px-1 pt-0.5">{den}</span>
+      </span>
+    );
+
+    lastIndex = match.index + fullMatch.length;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+
+  return <>{parts}</>;
+}
 
 // ============================================================================
 // COMPONENT 4: TCS iON CBT EXAM ENGINE (GREEN TICK ON ANSWERED & MARKED + AUTO-SUBMIT)
@@ -2781,30 +2825,30 @@ function TcsIonExamInterface({ mock, student, onSubmitExam, onExit, bookmarkedQu
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6 space-y-5 text-left">
-            <div className="text-base text-slate-900 font-medium whitespace-pre-line leading-relaxed text-left">
-             {renderFormattedText(currentQ.text)}
+                    <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 text-left bg-white">
+            <div className="text-[15px] text-slate-800 font-normal whitespace-pre-line leading-7 text-left">
+              <FormattedMathText text={currentQ.text} />
             </div>
-{currentQ.imageUrl && (
+
+            {currentQ.imageUrl && (
               <div className="my-3">
                 <img
                   src={currentQ.imageUrl}
                   alt={`Question ${currentIdx + 1} Diagram`}
-                  className="max-h-64 rounded-lg border border-slate-300 bg-white p-2 object-contain shadow-sm"
+                  className="max-h-64 rounded border border-slate-300 bg-white p-2 object-contain"
                 />
               </div>
             )}
-            <div className="space-y-3 max-w-2xl">
+
+            <div className="space-y-3 pt-2 max-w-3xl">
               {currentQ.options.map((opt, idx) => {
                 const isSelected = answers[currentIdx] === idx;
                 return (
                   <label
                     key={idx}
                     onClick={() => handleSelectOption(idx)}
-                    className={`flex items-center gap-3.5 p-3.5 rounded-lg border cursor-pointer transition ${
-                      isSelected
-                        ? 'bg-blue-50 border-[#2c5aa0] ring-1 ring-[#2c5aa0]'
-                        : 'bg-white border-slate-300 hover:bg-slate-50'
+                    className={`flex items-start gap-3 px-2 py-1.5 rounded cursor-pointer transition ${
+                      isSelected ? 'bg-cyan-50 text-slate-900' : 'hover:bg-slate-50 text-slate-800'
                     }`}
                   >
                     <input
@@ -2812,11 +2856,10 @@ function TcsIonExamInterface({ mock, student, onSubmitExam, onExit, bookmarkedQu
                       name={`q-${currentIdx}`}
                       checked={isSelected}
                       onChange={() => {}}
-                      className="w-4 h-4 accent-[#2c5aa0]"
+                      className="mt-1 w-4 h-4 accent-[#1e9fb5]"
                     />
-                    <span className="text-sm text-slate-800 font-medium">
-                      <strong className="mr-2 text-slate-500">({String.fromCharCode(65 + idx)})</strong>
-                      {opt}
+                    <span className="text-[15px] font-normal leading-6">
+                      <FormattedMathText text={opt} />
                     </span>
                   </label>
                 );
@@ -2852,66 +2895,69 @@ function TcsIonExamInterface({ mock, student, onSubmitExam, onExit, bookmarkedQu
           </div>
         </div>
 
-        <div className="lg:w-3/12 bg-[#e8f1f8] flex flex-col justify-between overflow-y-auto">
-          <div>
-            <div className="p-3 bg-white border-b border-slate-300 flex items-center gap-3">
-              <div className="w-10 h-10 rounded bg-slate-200 border border-slate-300 flex items-center justify-center font-bold text-slate-700">
+                <div className="lg:w-3/12 min-w-[270px] bg-[#eaf4f8] border-l border-slate-300 flex flex-col justify-between overflow-hidden">
+          <div className="flex flex-col flex-1 overflow-y-auto">
+            {/* Candidate Header */}
+            <div className="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center gap-3 shrink-0">
+              <div className="w-8 h-8 rounded-full bg-sky-100 border border-sky-200 flex items-center justify-center font-bold text-xs text-sky-800">
                 {student.name.charAt(0)}
               </div>
               <div className="overflow-hidden">
-                <div className="text-xs font-bold text-slate-900 truncate">{student.name}</div>
-                <div className="text-[11px] font-mono text-slate-500">{student.id}</div>
+                <div className="text-sm font-semibold text-slate-800 truncate">{student.name}</div>
               </div>
             </div>
 
-            <div className="p-3 bg-white border-b border-slate-300 grid grid-cols-2 gap-2 text-[11px]">
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-b-lg bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0">
+            {/* Compact 2-Row Legend */}
+            <div className="px-3 py-2.5 bg-white border-b border-slate-200 grid grid-cols-3 gap-x-2 gap-y-2 text-[11px] text-slate-700 shrink-0">
+              <div className="flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded bg-emerald-500 text-white font-bold flex items-center justify-center shrink-0">
                   {counts.answered}
                 </span>
-                <span>Answered</span>
+                <span className="truncate">Answered</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-t-lg bg-rose-600 text-white font-bold flex items-center justify-center shrink-0">
-                  {counts.notAnswered}
-                </span>
-                <span>Not Answered</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded bg-slate-200 border border-slate-400 text-slate-800 font-bold flex items-center justify-center shrink-0">
-                  {counts.notVisited}
-                </span>
-                <span>Not Visited</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-purple-700 text-white font-bold flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center shrink-0">
                   {counts.marked}
                 </span>
-                <span>Marked for Review</span>
+                <span className="truncate">Marked</span>
               </div>
-              <div className="col-span-2 flex items-center gap-2 pt-1 border-t border-slate-100">
-                <span className="w-6 h-6 rounded-full bg-purple-700 text-white font-bold flex items-center justify-center relative shrink-0">
+              <div className="flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded bg-white border border-slate-400 text-slate-800 font-bold flex items-center justify-center shrink-0">
+                  {counts.notVisited}
+                </span>
+                <span className="truncate">Not Visited</span>
+              </div>
+              <div className="col-span-2 flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center relative shrink-0">
                   {counts.answeredMarked}
-                  <span className="w-3 h-3 rounded-full bg-emerald-500 text-white text-[9px] font-black flex items-center justify-center absolute -bottom-0.5 -right-0.5 border border-white">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 text-white text-[8px] font-black flex items-center justify-center absolute -bottom-0.5 -right-0.5 border border-white">
                     ✓
                   </span>
                 </span>
-                <span>Answered &amp; Marked for Review (Evaluated)</span>
+                <span className="truncate">Marked &amp; answered</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-t-md bg-rose-600 text-white font-bold flex items-center justify-center shrink-0">
+                  {counts.notAnswered}
+                </span>
+                <span className="truncate">Not Ans.</span>
               </div>
             </div>
 
-            <div className="bg-[#2c5aa0] text-white px-3 py-1.5 text-xs font-bold">
-              Choose a Question
+            {/* Section Strip */}
+            <div className="bg-[#dcecf3] border-b border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 shrink-0">
+              SECTION : {currentQ.section || 'Test'}
             </div>
 
-            <div className="p-3 grid grid-cols-5 gap-2">
+            {/* Spacious Question Grid */}
+            <div className="p-3 grid grid-cols-5 gap-2.5 content-start">
               {visibleQuestionIndices.map((qIdx, pos) => {
                 const st = statuses[qIdx];
                 const isCurrent = qIdx === currentIdx;
-                let badgeStyle = 'bg-slate-200 border border-slate-400 text-slate-800 rounded';
-                if (st === 'answered') badgeStyle = 'bg-emerald-600 text-white rounded-b-xl';
-                if (st === 'not_answered') badgeStyle = 'bg-rose-600 text-white rounded-t-xl';
-                if (st === 'marked' || st === 'answered_marked') badgeStyle = 'bg-purple-700 text-white rounded-full';
+                let badgeStyle = 'bg-white border border-slate-300 text-slate-800 rounded-sm';
+                if (st === 'answered') badgeStyle = 'bg-emerald-500 text-white rounded-sm';
+                if (st === 'not_answered') badgeStyle = 'bg-rose-600 text-white rounded-t-lg';
+                if (st === 'marked' || st === 'answered_marked') badgeStyle = 'bg-purple-600 text-white rounded-full';
                 const displayNumber = isSscFullMock ? pos + 1 : qIdx + 1;
 
                 return (
@@ -2919,15 +2965,15 @@ function TcsIonExamInterface({ mock, student, onSubmitExam, onExit, bookmarkedQu
                     key={qIdx}
                     type="button"
                     onClick={() => navigateToQuestion(qIdx)}
-                    className={`h-9 font-bold text-xs flex items-center justify-center relative transition ${badgeStyle} ${
-                      isCurrent ? 'ring-2 ring-offset-1 ring-amber-500' : ''
+                    className={`h-8 font-medium text-[13px] flex items-center justify-center relative transition ${badgeStyle} ${
+                      isCurrent ? 'ring-2 ring-offset-1 ring-amber-500' : 'hover:opacity-90'
                     }`}
                   >
                     {displayNumber}
                     {st === 'answered_marked' && (
                       <span
                         title="Answered & Marked for Review"
-                        className="w-3.5 h-3.5 rounded-full bg-emerald-500 text-white text-[9px] font-black flex items-center justify-center absolute -bottom-0.5 -right-0.5"
+                        className="w-3.5 h-3.5 rounded-full bg-emerald-500 text-white text-[9px] font-black flex items-center justify-center absolute -bottom-0.5 -right-0.5 border border-white"
                       >
                         ✓
                       </span>
@@ -2938,11 +2984,12 @@ function TcsIonExamInterface({ mock, student, onSubmitExam, onExit, bookmarkedQu
             </div>
           </div>
 
-          <div className="p-3 bg-white border-t border-slate-300">
+          {/* Bottom Submit Button */}
+          <div className="p-3 bg-[#dcecf3] border-t border-slate-300 shrink-0">
             <button
               type="button"
               onClick={() => setShowSubmitModal(true)}
-              className="w-full py-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow"
+              className="w-full py-2 rounded bg-[#21b3c7] hover:bg-[#1b99aa] text-white font-semibold text-sm shadow-sm transition"
             >
               Submit Test
             </button>
