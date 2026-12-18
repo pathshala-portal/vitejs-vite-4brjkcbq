@@ -2334,7 +2334,24 @@ function ChangePasswordCard({ onChangePassword }) {
 function FormattedMathText({ text = '' }) {
   if (!text && text !== 0) return null;
   const raw = String(text);
-
+if (raw.includes('$') && typeof window !== 'undefined' && window.katex) {
+  const parts = raw.split(/(\$[^$]+\$)/g);
+  return (
+    <span className="math-katex">
+      {parts.map((part, idx) => {
+        if (part.startsWith('$') && part.endsWith('$') && part.length > 2) {
+          const html = window.katex.renderToString(part.slice(1, -1), {
+            throwOnError: false,
+            strict: false,
+            trust: false,
+          });
+          return <span key={idx} dangerouslySetInnerHTML={{ __html: html }} />;
+        }
+        return <React.Fragment key={idx}>{part}</React.Fragment>;
+      })}
+    </span>
+  );
+}
   // If question already has HTML tags like <b>, <u>, <br>, keep them and format plain segments
   if (/<\/?[a-z][\s\S]*>/i.test(raw)) {
     return (
