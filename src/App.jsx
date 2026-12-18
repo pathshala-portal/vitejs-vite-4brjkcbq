@@ -87,8 +87,9 @@ const TEST_HIERARCHY = {
     'PYQ': [],
     'Sectional Mock': TEST_SECTIONS,
   },
-  'Chapter Test': ['PYCT', ...TEST_SECTIONS],
+  'Chapter Test': [...TEST_SECTIONS],
 };
+const CHAPTER_TEST_SUBFOLDERS = ['PYCT', 'Topicwise Practice'];
 function getMockSubCategory(mock) {
   if (mock.subCategory) return mock.subCategory;
   if (mock.category === 'SSC') return 'CGL';
@@ -1358,6 +1359,7 @@ function StudentDashboard({
   const [subjectFilter, setSubjectFilter] = useState('ALL');
   const [testGroupFilter, setTestGroupFilter] = useState('ALL');
 const [testSubTypeFilter, setTestSubTypeFilter] = useState('ALL');
+  const [chapterSubfolderFilter, setChapterSubfolderFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const savedBookmarks = bookmarkedQuestions[student?.id] || [];
   const handleSelectStream = (stream) => {
@@ -1381,7 +1383,7 @@ setTestSubTypeFilter('ALL');
     const sub = getMockSubCategory(m);
     const matchesSub = subFolderFilter === 'ALL' || sub === subFolderFilter;
     const subj = getMockSubjectFolder(m);
-  
+            
     const mockGroup =
   m.testGroup ||
   (m.testType === 'Syllabus' || m.subjectFolder === 'Syllabus' || /syllabus/i.test(m.title || '')
@@ -1411,7 +1413,13 @@ setTestSubTypeFilter('ALL');
       subjectFilter === 'ALL' ||
       subj.toLowerCase() === subjectFilter.toLowerCase() ||
       subj.toLowerCase().includes(subjectFilter.toLowerCase());
-  
+  const matchesChapterSubfolder =
+        mockGroup !== 'Chapter Test' ||
+        subjectFilter === 'ALL' ||
+        chapterSubfolderFilter === 'ALL' ||
+        m.chapterSubfolder === chapterSubfolderFilter ||
+        (chapterSubfolderFilter === 'PYCT' &&
+          (m.chapterSection === 'PYCT' || m.subjectFolder === 'PYCT'));
     const matchesSearch =
       m.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       sub.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -1423,6 +1431,7 @@ setTestSubTypeFilter('ALL');
       matchesGroup &&
       matchesSubType &&
       matchesSubject &&
+      matchesChapterSubfolder &&
       matchesSearch
     );
   });
@@ -1782,6 +1791,7 @@ setTestSubTypeFilter('ALL');
             setTestGroupFilter(group);
             setTestSubTypeFilter('ALL');
             setSubjectFilter('ALL');
+            setChapterSubfolderFilter('ALL');
           }}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
             testGroupFilter === group
@@ -1807,6 +1817,7 @@ setTestSubTypeFilter('ALL');
             onClick={() => {
               setTestSubTypeFilter(subType);
               setSubjectFilter('ALL');
+              setChapterSubfolderFilter('ALL');
             }}
             className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${
               testSubTypeFilter === subType
@@ -1840,7 +1851,10 @@ setTestSubTypeFilter('ALL');
             <button
               key={subj}
               type="button"
-              onClick={() => setSubjectFilter(subj)}
+              onClick={() => {
+  setSubjectFilter(subj);
+  setChapterSubfolderFilter('ALL');
+}}
               className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${
                 subjectFilter === subj
                   ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
@@ -1852,6 +1866,28 @@ setTestSubTypeFilter('ALL');
           ))}
         </div>
       )}
+                {/* Level 4: Chapter Test Sub-folders (PYCT & Topicwise Practice) */}
+            {testGroupFilter === 'Chapter Test' && subjectFilter !== 'ALL' && (
+              <div className="w-full flex flex-wrap items-center gap-2 pl-4 pt-1 border-t border-amber-200/80">
+                <span className="text-xs font-bold text-amber-950 mr-1">
+                  {subjectFilter} Sub-folders:
+                </span>
+                {['ALL', ...CHAPTER_TEST_SUBFOLDERS].map((sub) => (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => setChapterSubfolderFilter(sub)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${
+                      chapterSubfolderFilter === sub
+                        ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-teal-400'
+                    }`}
+                  >
+                    {sub === 'ALL' ? 'All Sub-folders' : sub}
+                  </button>
+                ))}
+              </div>
+            )}
   </div>
 )}
 {streamFilter !== 'ALL' && (
@@ -4302,7 +4338,7 @@ function MockEditorForm({ mock, onSave, onCancel }) {
             value={
               form.testGroup === 'Syllabus' || form.testGroup === 'Exam Pattern'
                 ? form.testGroup
-                : form.subjectFolder === 'PYQ' || form.subjectFolder === 'PYCT'
+                : form.subjectFolder === 'PYQ'
                   ? form.subjectFolder
                   : form.testSubType || form.testGroup || form.subjectFolder || 'Full Mock'
             }
@@ -4324,20 +4360,12 @@ function MockEditorForm({ mock, onSave, onCancel }) {
                     form.subjectFolder &&
                     form.subjectFolder !== 'Full Mock' &&
                     form.subjectFolder !== 'PYQ' &&
-                    form.subjectFolder !== 'PYCT' &&
                     form.subjectFolder !== 'Syllabus' &&
                     form.subjectFolder !== 'Exam Pattern'
                       ? form.subjectFolder
                       : 'General Awareness',
                 });
-              } else if (val === 'PYCT') {
-                setForm({
-                  ...form,
-                  testGroup: 'Chapter Test',
-                  testSubType: 'Chapter Test',
-                  subjectFolder: 'PYCT',
-                });
-              } else if (val === 'Sectional Mock') {
+               } else if (val === 'Sectional Mock') {
                 setForm({
                   ...form,
                   testGroup: 'Mock',
@@ -4346,7 +4374,6 @@ function MockEditorForm({ mock, onSave, onCancel }) {
                     form.subjectFolder &&
                     form.subjectFolder !== 'Full Mock' &&
                     form.subjectFolder !== 'PYQ' &&
-                    form.subjectFolder !== 'PYCT' &&
                     form.subjectFolder !== 'Syllabus' &&
                     form.subjectFolder !== 'Exam Pattern'
                       ? form.subjectFolder
@@ -4374,7 +4401,6 @@ function MockEditorForm({ mock, onSave, onCancel }) {
             <option value="PYQ">PYQ</option>
             <option value="Sectional Mock">Sectional Mock</option>
             <option value="Chapter Test">Chapter Test</option>
-            <option value="PYCT">PYCT</option>
             <option value="Syllabus">Syllabus</option>
             <option value="Exam Pattern">Exam Pattern</option>
           </select>
@@ -4386,7 +4412,7 @@ function MockEditorForm({ mock, onSave, onCancel }) {
             onChange={(e) => setForm({ ...form, subjectFolder: e.target.value })}
             className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
           >
-            {[...new Set([...SUBJECT_FOLDERS, 'PYQ', 'PYCT'])].map((subj) => (
+           {[...new Set([...SUBJECT_FOLDERS, 'PYQ'])].map((subj) => (
               <option key={subj} value={subj}>{subj}</option>
             ))}
           </select>
