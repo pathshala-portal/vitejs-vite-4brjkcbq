@@ -4364,6 +4364,7 @@ function MockEditorForm({ mock, onSave, onCancel }) {
                     form.subjectFolder !== 'Exam Pattern'
                       ? form.subjectFolder
                       : 'General Awareness',
+                  chapterSubfolder: form.chapterSubfolder || 'PYCT',
                 });
                } else if (val === 'Sectional Mock') {
                 setForm({
