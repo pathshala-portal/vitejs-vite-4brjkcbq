@@ -58,12 +58,12 @@ const appId = 'pathshala-prod-v1';
 // EXAM FOLDER HIERARCHY
 // ============================================================================
 const EXAM_FOLDERS = {
-  SSC: ['MTS', 'CHSL', 'CGL'],
-  Railway: ['NTPC (UG)', 'NTPC (G)'],
+  SSC: ['MTS', 'CHSL', 'GD CONSTABLE', 'CGL'],
+  Railway: ['NTPC (UG)', 'STATION MASTER', 'GROUP D', 'SECTION CONTROLLER', 'NTPC (G)'],
   WBPSC: ['Clerkship', 'Stenographer', 'Miscellaneous'],
   'Current Affairs': ['Weekly Test', 'Monthly Test'],
   Vocab: ['Weekly Test', 'Monthly Test']
-};
+};[cite: 22]
 
 const SUBJECT_FOLDERS = [
   'Full Mock',
@@ -4417,6 +4417,20 @@ function MockEditorForm({ mock, onSave, onCancel }) {
             ))}
           </select>
         </div>
+                  {form.testGroup === 'Chapter Test' && (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Chapter Sub-folder</label>
+              <select
+                value={form.chapterSubfolder || 'PYCT'}
+                onChange={(e) => setForm({ ...form, chapterSubfolder: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+              >
+                {CHAPTER_TEST_SUBFOLDERS.map((sub) => (
+                  <option key={sub} value={sub}>{sub}</option>
+                ))}
+              </select>
+            </div>
+          )}
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">Duration (Mins)</label>
           <input
