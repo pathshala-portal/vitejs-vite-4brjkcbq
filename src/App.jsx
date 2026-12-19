@@ -63,7 +63,7 @@ const EXAM_FOLDERS = {
   WBPSC: ['Clerkship', 'Stenographer', 'Miscellaneous'],
   'Current Affairs': ['Weekly Test', 'Monthly Test'],
   Vocab: ['Weekly Test', 'Monthly Test']
-};[cite: 22]
+};
 
 const SUBJECT_FOLDERS = [
   'Full Mock',
